@@ -56,9 +56,13 @@ python app/main.py
 streamlit run streamlit_app.py
 ```
 
-Upload a clear, cropped face photo (like a passport photo), or try
-one of the sample photos. The samples show their true label so you
-can see how close the guess is.
+Upload a clear, cropped face photo (like a passport photo), take
+one with your camera in the Streamlit demo, or try one of the
+sample photos. The samples show their true label so you can see
+how close the guess is. The camera is a snapshot — click to
+capture one photo and the prediction runs automatically. It is
+not continuous live video, because Streamlit cannot stream live
+frames; it only takes one photo at a time.
 
 To retrain the weights yourself you need the UTKFace images. The
 training script reads them from the assignment project folder by
@@ -88,7 +92,8 @@ python train.py --data /path/to/UTKFace
 
 ## TODO
 
-- [ ] Deploy the Streamlit demo
+- [x] Deploy the Streamlit demo
+- [x] Camera capture in the Streamlit demo (snapshot, not live video)
 - [ ] Try more epochs / loss weighting for the age head
 - [ ] Maybe add a simple face crop before predicting
 

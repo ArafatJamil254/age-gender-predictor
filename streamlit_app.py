@@ -1,4 +1,4 @@
-"""Streamlit demo: upload a face photo, get predicted age and gender.
+"""Streamlit demo: upload or take a face photo, get predicted age and gender.
 
 Run from the project root:
     streamlit run streamlit_app.py
@@ -42,9 +42,10 @@ def show_result(image, true_label=None):
 def main():
     st.title('Age and Gender Predictor')
     st.write(
-        'Upload a face photo and my small CNN will guess the '
-        "person's age and gender. It is the multitask model from my "
-        'CVPR assignment: one network, two answers.'
+        'Upload a face photo, or take one with your camera, and my '
+        "small CNN will guess the person's age and gender. It is "
+        'the multitask model from my CVPR assignment: one network, '
+        'two answers.'
     )
     st.info(
         'Please use a clear, cropped face photo like a passport '
@@ -62,6 +63,24 @@ def main():
         except Exception:
             st.error('That file does not look like an image I can '
                      'read. Please try a JPG or PNG photo.')
+
+    # Camera snapshot: click to capture one photo, prediction runs
+    # automatically. This is not continuous live video — Streamlit
+    # cannot stream live frames, it only takes one photo at a time.
+    st.write('or take a photo with your camera')
+    photo = st.camera_input('Take a photo')
+    if photo is not None:
+        try:
+            image = Image.open(photo).convert('RGB')
+            show_result(image)
+        except Exception:
+            st.error('I could not read that camera photo. '
+                     'Please try taking it again.')
+    st.caption(
+        'The camera takes one snapshot when you click, it is not '
+        'live video. Keep your face close and centred, like a '
+        'passport photo, for the best guess.'
+    )
 
     st.write('or try a sample photo')
     cols = st.columns(len(SAMPLES))
