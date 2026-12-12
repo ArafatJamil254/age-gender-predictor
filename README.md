@@ -10,6 +10,8 @@ split the last layer into two heads — one for age (regression) and
 one for gender (classification) — and trained it on UTKFace. This
 repo puts that model behind a simple web page so anyone can try it.
 
+**Live demo:** https://age-gender-predictor-arafat.streamlit.app/
+
 ## The model
 
 Same small CNN as the assignment, nothing fancy:
