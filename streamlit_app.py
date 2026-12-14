@@ -19,79 +19,146 @@ SAMPLES = [
 ]
 
 
+def apply_style():
+    # The existing .streamlit/config.toml sets the native widget colours.
+    # These few rules keep the content and photo comfortable on small screens.
+    st.markdown("""
+    <style>
+        .stApp, [data-testid="stHeader"] {
+            background-color: #faf8f5;
+        }
+        .main .block-container, [data-testid="stMainBlockContainer"] {
+            max-width: 760px;
+            padding: 3.5rem 2rem 3rem;
+        }
+        h1 {
+            font-size: 2rem;
+            line-height: 1.25;
+            letter-spacing: normal;
+        }
+        h2, h3 {
+            letter-spacing: normal;
+        }
+        button[kind="primary"], button[data-testid="stBaseButton-primary"] {
+            background-color: #76283b;
+            border-color: #76283b;
+            color: #ffffff;
+            border-radius: 5px;
+        }
+        button[kind="primary"]:hover, button[data-testid="stBaseButton-primary"]:hover {
+            background-color: #602031;
+            border-color: #602031;
+            color: #ffffff;
+        }
+        [data-testid="stImage"], [data-testid="stImage"] img {
+            max-width: 100%;
+        }
+        [data-testid="stImage"] img {
+            height: auto;
+            max-height: 380px;
+            object-fit: contain;
+            object-position: left center;
+        }
+        [data-testid="stFileUploader"], [data-testid="stCameraInput"] {
+            min-width: 0;
+            max-width: 100%;
+        }
+        @media (max-width: 600px) {
+            .main .block-container, [data-testid="stMainBlockContainer"] {
+                padding: 3rem 1rem 2rem;
+            }
+            h1 { font-size: 1.65rem; }
+            [data-testid="stHorizontalBlock"] {
+                flex-wrap: wrap;
+            }
+            [data-testid="column"], [data-testid="stColumn"] {
+                min-width: 0 !important;
+                flex: 1 1 100% !important;
+                width: 100% !important;
+            }
+        }
+    </style>
+    """, unsafe_allow_html=True)
+
+
 def show_result(image, true_label=None):
+    # Show the same image that is passed to the original prediction helper.
+    st.image(image, caption='Selected photo', width=300)
     with st.spinner('Predicting...'):
         result = predict(image)
 
-    col1, col2 = st.columns([1, 2])
-    with col1:
-        st.image(image, width=180)
-    with col2:
-        st.subheader(f"About {round(result['age'])} years old")
-        st.write(f"**{result['gender']}**")
-        st.write('Male')
-        st.progress(result['male_prob'])
-        st.caption(f"{result['male_prob'] * 100:.1f}%")
-        st.write('Female')
-        st.progress(result['female_prob'])
-        st.caption(f"{result['female_prob'] * 100:.1f}%")
-        if true_label:
-            st.caption(true_label)
+    st.divider()
+    st.subheader('Prediction result')
+    st.write(f"**About {round(result['age'])} years old**")
+    st.write(f"Predicted gender: **{result['gender']}**")
+
+    st.write(f"Male: {result['male_prob'] * 100:.1f}%")
+    st.progress(result['male_prob'])
+    st.write(f"Female: {result['female_prob'] * 100:.1f}%")
+    st.progress(result['female_prob'])
+    if true_label:
+        st.caption(true_label)
+
+    st.caption('These are model estimates, not confirmed age or gender identity.')
 
 
 def main():
+    st.set_page_config(page_title='Age and Gender Predictor', layout='centered')
+    apply_style()
+
     st.title('Age and Gender Predictor')
-    st.write(
-        'Upload a face photo, or take one with your camera, and my '
-        "small CNN will guess the person's age and gender. It is "
-        'the multitask model from my CVPR assignment: one network, '
-        'two answers.'
-    )
-    st.info(
-        'Please use a clear, cropped face photo like a passport '
-        'photo. The model was trained on cropped faces, so '
-        'full-body or group photos will give nonsense. Age is '
-        'rough — the model is off by about 10 years on average.'
-    )
+    st.write('Upload a photo, take a snapshot or try a sample image.')
+    st.caption('Use a clear, cropped face photo with permission. The model '
+               'was trained on cropped faces, not group or full-body photos. '
+               'Age is a rough estimate.')
 
-    uploaded = st.file_uploader('Choose a face photo',
-                                type=['jpg', 'jpeg', 'png'])
-    if uploaded is not None:
-        try:
-            image = Image.open(uploaded).convert('RGB')
-            show_result(image)
-        except Exception:
-            st.error('That file does not look like an image I can '
-                     'read. Please try a JPG or PNG photo.')
+    # Keep all three original input methods, with a separate area for each.
+    upload_tab, camera_tab, sample_tab = st.tabs(['Upload', 'Camera', 'Sample photos'])
 
-    # Camera snapshot: click to capture one photo, prediction runs
-    # automatically. This is not continuous live video — Streamlit
-    # cannot stream live frames, it only takes one photo at a time.
-    st.write('or take a photo with your camera')
-    photo = st.camera_input('Take a photo')
-    if photo is not None:
-        try:
-            image = Image.open(photo).convert('RGB')
-            show_result(image)
-        except Exception:
-            st.error('I could not read that camera photo. '
-                     'Please try taking it again.')
-    st.caption(
-        'The camera takes one snapshot when you click, it is not '
-        'live video. Keep your face close and centred, like a '
-        'passport photo, for the best guess.'
-    )
+    with upload_tab:
+        uploaded = st.file_uploader('Choose a face photo',
+                                    type=['jpg', 'jpeg', 'png'])
+        if uploaded is not None:
+            try:
+                image = Image.open(uploaded).convert('RGB')
+                show_result(image)
+            except Exception:
+                st.error('That file does not look like an image I can '
+                         'read. Please try a JPG or PNG photo.')
 
-    st.write('or try a sample photo')
-    cols = st.columns(len(SAMPLES))
-    for i, sample in enumerate(SAMPLES):
-        if cols[i].button(f"Sample {i + 1}"):
+    with camera_tab:
+        # A camera snapshot still triggers prediction automatically.
+        photo = st.camera_input('Take a photo')
+        if photo is not None:
+            try:
+                image = Image.open(photo).convert('RGB')
+                show_result(image)
+            except Exception:
+                st.error('I could not read that camera photo. '
+                         'Please try taking it again.')
+        st.caption('The camera takes one snapshot when you click. '
+                   'It is not live video. Keep your face close and centred.')
+
+    with sample_tab:
+        st.write('Choose a sample photo to see the prediction and true label.')
+        selected_sample = None
+        for i, sample in enumerate(SAMPLES):
+            # Two buttons per row; the rows stack in order on small screens.
+            if i % 2 == 0:
+                cols = st.columns(2)
+            if cols[i % 2].button(f"Sample {i + 1}", type='primary',
+                                  use_container_width=True):
+                selected_sample = sample
+
+        if selected_sample is not None:
+            sample = selected_sample
             path = os.path.join('samples', sample['file'])
             image = Image.open(path).convert('RGB')
             true_label = (f"True label: {sample['true_gender']}, "
                           f"{sample['true_age']} years")
             show_result(image, true_label=true_label)
 
+    st.divider()
     st.caption(
         'Built by Md. Arafat Jamil · small CNN trained on UTKFace · '
         'gender accuracy about 90%, age off by about 10 years on '
