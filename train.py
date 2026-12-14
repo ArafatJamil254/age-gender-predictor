@@ -45,7 +45,7 @@ def train_epoch(model, loader, optimizer, gender_criterion, age_criterion, devic
 
         optimizer.zero_grad()
         age_pred, gender_pred = model(images)
-        loss = gender_criterion(gender_pred, genders) + age_criterion(age_pred, ages)
+        loss = gender_criterion(gender_pred, genders) + 50 * age_criterion(age_pred, ages)
         loss.backward()
         optimizer.step()
 
@@ -72,7 +72,7 @@ def validate_epoch(model, loader, gender_criterion, age_criterion, device):
             genders = genders.to(device)
 
             age_pred, gender_pred = model(images)
-            loss = gender_criterion(gender_pred, genders) + age_criterion(age_pred, ages)
+            loss = gender_criterion(gender_pred, genders) + 50 * age_criterion(age_pred, ages)
 
             total_loss += loss.item() * images.size(0)
             _, preds = torch.max(gender_pred, 1)
